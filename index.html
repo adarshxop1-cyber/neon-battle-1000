@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Battle 1000</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050b18;color:white;font-family:Arial;overflow:hidden;touch-action:none}
+canvas{width:100vw;height:100vh;display:block}
+#rotate{display:none;position:fixed;inset:0;background:#07101e;z-index:30;align-items:center;justify-content:center;text-align:center;font-size:22px}
+#hud{position:fixed;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-weight:bold;text-shadow:1px 2px 5px black;pointer-events:none}
+#bossbar{position:fixed;top:43px;left:25%;width:50%;display:none;text-align:center;font-weight:bold;text-shadow:1px 2px 4px black}
+#bossfill{height:10px;background:#ff334e;border:1px solid white;border-radius:10px;width:100%;margin-top:4px}
+#bossinner{height:100%;background:#ffe05c;width:100%;border-radius:10px}
+#notice{position:fixed;top:75px;left:50%;transform:translateX(-50%);font-weight:bold;color:#ffe66d;text-shadow:1px 2px 4px black}
+#menu{position:fixed;inset:0;background:#07101eeF;display:flex;align-items:center;justify-content:center;z-index:10}
+.panel{background:#14243a;border:2px solid #35caff;border-radius:18px;padding:15px;width:min(94vw,540px);max-height:90vh;overflow:auto;text-align:center}
+h1{color:#43d8ff;margin:5px}
+button{border:0;border-radius:12px;padding:10px 13px;font-weight:bold;background:#16bde8;color:#00121c;margin:4px}
+.hero{display:inline-block;background:#203853;border:1px solid #49617c;border-radius:12px;padding:7px;margin:4px;width:30%;min-width:90px}
+#controls{position:fixed;bottom:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 13px;pointer-events:none}
+#joy{width:120px;height:120px;border-radius:50%;background:#ffffff25;border:3px solid #ffffff80;position:relative;pointer-events:auto}
+#stick{position:absolute;width:48px;height:48px;left:33px;top:33px;border-radius:50%;background:#42d8ff;border:2px solid white}
+#buttons{display:grid;grid-template-columns:repeat(3,60px);gap:6px;pointer-events:auto}
+.ctrl{width:58px;height:58px;border-radius:50%;background:#183b60;color:white;border:2px solid #8be8ff;padding:0;font-size:10px}
+.ctrl.big{background:#e34a55}
+@media(orientation:portrait){#rotate{display:flex}#menu{display:none}}
+</style>
+</head>
+<body>
+<div id="rotate">📱 Rotate your phone to Landscape mode</div>
+<canvas id="game"></canvas>
+<div id="hud">
+ <span id="stats">❤️ 100 | Score: 0</span>
+ <span id="level">LEVEL 1 / 1000</span>
+ <span id="coins">🪙 0</span>
+</div>
+<div id="bossbar">
+ <span id="bossname">BOSS</span>
+ <div id="bossfill"><div id="bossinner"></div></div>
+</div>
+<div id="notice"></div>
+
+<div id="menu">
+ <div class="panel">
+  <h1>⚡ NEON BATTLE</h1>
+  <p>1000 LEVELS • BOSS BATTLES</p>
+  <h3 id="balance">🪙 Coins: 0</h3>
+  <h3 id="progress">LEVEL 1 / 1000</h3>
+  <div id="heroes"></div>
+  <p id="selected">Selected: Volt</p>
+  <button onclick="startGame()">▶ PLAY GAME</button>
+ </div>
+</div>
+
+<div id="controls">
+ <div id="joy"><div id="stick"></div></div>
+ <div id="buttons">
+  <button class="ctrl" id="jump">JUMP</button>
+  <button class="ctrl big" id="fire">FIRE</button>
+  <button class="ctrl" id="run">RUN</button>
+  <button class="ctrl" id="skill">SKILL</button>
+  <button class="ctrl" id="reload">RELOAD</button>
+ </div>
+</div>
+
+<script>
+const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
+let W,H,D=1;
+function resize(){
+ D=Math.min(devicePixelRatio||1,2);
+ W=innerWidth;H=innerHeight;
+ canvas.width=W*D;canvas.height=H*D;
+ ctx.setTransform(D,0,0,D,0,0);
+}
+addEventListener("resize",resize);resize();
+
+let coins=+(localStorage.nbCoins||0);
+let unlocked=JSON.parse(localStorage.nbUnlocked||"[0]");
+let trials=JSON.parse(localStorage.nbTrials||"[]");
+let savedLevel=+(localStorage.nbLevel||1);
+let selected=0,trialHero=-1,trialTimer=0;
+let playing=false,health=100,score=0,ammo=12;
+let enemies=[],bullets=[];
+let player={x:W/2,y:H/2};
+let move={x:0,y:0},running=false,fireHeld=false;
+let level=1,kills=0,targetKills=5,boss=null;
+let frame=0,noticeTimer=0,invulnerable=0,camera=0;
+
+const heroes=[
+ ["Volt","⚡",0],["Titan","🛡️",40],["Frost","❄️",60],["Medic","💚",80],
+ ["Blaze","🔥",100],["Phantom","👻",120],["Storm","🌪️",140],
+ ["Shadow","🌑",160],["Crystal","💎",180],["Spark","✨",200],
+ ["Nova","🌟",230],["Lunar","🌙",250]
+];
+const colors=["#34d9ff","#b5b9c7","#80eaff","#5cff9b","#ff784c","#b28cff","#64aaff","#8b8bff","#65ffe1","#ffe36b","#ff70d0","#c7d4ff"];
+const prefixes=["Abyss","Shadow","Inferno","Thunder","Frost","Venom","Phantom","Dark","Cyber","Dragon"];
+const suffixes=["King","Lord","Titan","Reaper","Warrior","Destroyer","Knight","Beast","Master","Emperor"];
+
+function bossName(l){
+ let n=l/10-1;
+ return prefixes[Math.floor(n/10)]+" "+suffixes[n%10];
+}
+function save(){
+ localStorage.nbCoins=coins;
+ localStorage.nbUnlocked=JSON.stringify(unlocked);
+ localStorage.nbTrials=JSON.stringify(trials);
+ localStorage.nbLevel=savedLevel;
+}
+function showNotice(t){
+ document.getElementById("notice").textContent=t;
+ noticeTimer=180;
+}
+function shop(){
+ document.getElementById("balance").textContent="🪙 Coins: "+coins;
+ document.getElementById("progress").textContent="LEVEL "+savedLevel+" / 1000";
+ document.getElementById("heroes").innerHTML=heroes.map((h,i)=>{
+ let own=unlocked.includes(i),used=trials.includes(i);
+ return `<div class="hero">
+ <div style="font-size:25px">${h[1]}</div><b>${h[0]}</b><br>
+ <small>${own?"Unlocked":h[2]+" coins"}</small><br>
+ <button onclick="choose(${i})">${own?"SELECT":"BUY"}</button>
+ ${!own&&!used?`<button onclick="tryHero(${i})">TRY 60s</button>`:""}
+ </div>`;
+ }).join("");
+ document.getElementById("selected").textContent="Selected: "+heroes[selected][0];
+}
+function choose(i){
+ if(unlocked.includes(i)){selected=i;shop()}
+ else if(coins>=heroes[i][2]){
+ coins-=heroes[i][2];unlocked.push(i);selected=i;save();shop();
+ showNotice("Character unlocked!");
+ }else showNotice("Not enough coins!");
+}
+function tryHero(i){
+ if(trials.includes(i))return;
+ trials.push(i);save();selected=i;trialHero=i;trialTimer=60;shop();
+ showNotice("60-second trial started!");
+}
+function startGame(){
+ if(!unlocked.includes(selected)&&trialHero!==selected)return;
+ level=savedLevel;kills=0;health=100;score=0;ammo=12;
+ enemies=[];bullets=[];boss=null;
+ player={x:W/2,y:H/2};
+ playing=true;
+ document.getElementById("menu").style.display="none";
+ document.getElementById("bossbar").style.display="none";
+ beginLevel();
+}
+function beginLevel(){
+ kills=0;boss=null;enemies=[];bullets=[];
+ targetKills=5+Math.min(level*2,100);
+ for(let i=0;i<Math.min(5+Math.floor(level/5),12);i++)spawnEnemy();
+ showNotice("LEVEL "+level+" START!");
+ document.getElementById("level").textContent="LEVEL "+level+" / 1000";
+}
+function spawnEnemy(){
+ let side=Math.floor(Math.random()*4),x,y;
+ if(side===0){x=Math.random()*W;y=-30}
+ else if(side===1){x=W+30;y=Math.random()*H}
+ else if(side===2){x=Math.random()*W;y=H+30}
+ else{x=-30;y=Math.random()*H}
+ enemies.push({x,y,hp:2+Math.floor(level/8),cool:0});
+}
+function spawnBoss(){
+ let hp=80+level*12;
+ boss={x:W*.75,y:H*.45,hp,max:hp,cool:0,name:bossName(level)};
+ document.getElementById("bossbar").style.display="block";
+ document.getElementById("bossname").textContent="👑 "+boss.name;
+ showNotice("⚠ BOSS INCOMING: "+boss.name);
+}
+function finishLevel(){
+ if(level===1000){
+ playing=false;
+ showNotice("🏆 YOU COMPLETED ALL 1000 LEVELS!");
+ document.getElementById("menu").style.display="flex";shop();return;
+ }
+ level++;
+ savedLevel=Math.max(savedLevel,level);save();
+ beginLevel();
+}
+function gameOver(){
+ playing=false;boss=null;
+ document.getElementById("bossbar").style.display="none";
+ document.getElementById("menu").style.display="flex";
+ shop();
+ showNotice("GAME OVER! Score: "+score);
+}
+function drawBackground(){
+ let g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#08152d");g.addColorStop(.55,"#142a43");g.addColorStop(1,"#080e1b");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<14;i++){
+ let x=i*W/12-(camera*.15)%100;
+ let bh=45+(i*37%100);
+ ctx.fillStyle=i%2?"#162e4a":"#1c3853";
+ ctx.fillRect(x,H*.48-bh,65,bh);
+ ctx.fillStyle="#49caff";
+ for(let yy=H*.48-bh+10;yy<H*.48-5;yy+=16)
+ for(let xx=x+10;xx<x+58;xx+=18){
+ ctx.globalAlpha=.3;ctx.fillRect(xx,yy,5,6);
+ }
+ ctx.globalAlpha=1;
+ }
+ ctx.fillStyle="#10243a";ctx.fillRect(0,H*.48,W,H*.52);
+ ctx.strokeStyle="#244969";ctx.lineWidth=1;
+ for(let x=0;x<W;x+=55){ctx.beginPath();ctx.moveTo(x,H*.48);ctx.lineTo(x,H);ctx.stroke()}
+ for(let y=H*.48;y<H;y+=38){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ for(let i=0;i<8;i++){
+ let x=(i*170+camera*.35)%W;
+ ctx.fillStyle="#26caff";ctx.globalAlpha=.18;
+ ctx.beginPath();ctx.arc(x,H*.48,30,0,7);ctx.fill();
+ ctx.globalAlpha=1;
+ }
+}
+function drawCharacter(x,y,color,angle=0,big=false){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+ let s=big?1.65:1;ctx.scale(s,s);
+ ctx.lineCap="round";ctx.lineJoin="round";
+ ctx.strokeStyle=color;ctx.lineWidth=8;
+ ctx.beginPath();
+ ctx.moveTo(-5,12);ctx.lineTo(-10,28);ctx.lineTo(-16,34);
+ ctx.moveTo(5,12);ctx.lineTo(11,27);ctx.lineTo(17,33);
+ ctx.stroke();
+ ctx.lineWidth=9;ctx.beginPath();
+ ctx.moveTo(0,-12);ctx.lineTo(0,13);
+ ctx.moveTo(0,-7);ctx.lineTo(-15,2);ctx.lineTo(-20,-4);
+ ctx.moveTo(0,-7);ctx.lineTo(14,0);ctx.lineTo(21,-4);
+ ctx.stroke();
+ ctx.fillStyle="#ffd1a6";ctx.beginPath();ctx.arc(0,-23,10,0,7);ctx.fill();
+ ctx.strokeStyle="#25334a";ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle="#17283b";ctx.fillRect(-4,-25,2,2);ctx.fillRect(3,-25,2,2);
+ ctx.strokeStyle="#202b39";ctx.lineWidth=5;
+ ctx.beginPath();ctx.moveTo(17,-4);ctx.lineTo(35,-4);ctx.lineTo(35,2);ctx.stroke();
+ ctx.fillStyle="#a8c5d6";ctx.fillRect(28,-9,10,5);
+ ctx.restore();
+}
+function shoot(){
+ if(ammo<=0)return;
+ let target=boss||enemies[0];
+ if(!target)return;
+ let a=Math.atan2(target.y-player.y,target.x-player.x);
+ bullets.push({x:player.x+Math.cos(a)*35,y:player.y+Math.sin(a)*35,vx:Math.cos(a)*9,vy:Math.sin(a)*9});
+ ammo--;
+}
+function update(){
+ if(!playing)return;
+ let speed=running?4.8:2.6;
+ player.x=Math.max(25,Math.min(W-25,player.x+move.x*speed));
+ player.y=Math.max(55,Math.min(H-30,player.y+move.y*speed));
+ camera+=.3;
+ if(invulnerable>0)invulnerable--;
+ if(fireHeld&&frame%9===0)shoot();
+
+ bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy});
+ bullets=bullets.filter(b=>b.x>0&&b.x<W&&b.y>0&&b.y<H);
+
+ enemies.forEach(e=>{
+ let a=Math.atan2(player.y-e.y,player.x-e.x);
+ e.x+=Math.cos(a)*(.45+level*.002);
+ e.y+=Math.sin(a)*(.45+level*.002);
+ e.cool++;
+ if(e.cool>100&&Math.hypot(e.x-player.x,e.y-player.y)<250){
+ if(invulnerable===0)health-=1;
+ e.cool=0;
+ }
+ });
+ bullets.forEach(b=>enemies.forEach(e=>{
+ if(Math.hypot(b.x-e.x,b.y-e.y)<22&&e.hp>0){
+ e.hp--;b.x=-100;
+ if(e.hp<=0){kills++;score+=10;coins+=2;save()}
+ }
+ }));
+ enemies=enemies.filter(e=>e.hp>0);
+
+ if(!boss&&kills<targetKills&&enemies.length<Math.min(5+Math.floor(level/5),12))spawnEnemy();
+ if(level%10===0&&kills>=targetKills&&!boss)spawnBoss();
+ if(level%10!==0&&kills>=targetKills){finishLevel();return}
+
+ if(boss){
+ let a=Math.atan2(player.y-boss.y,player.x-boss.x);
+ boss.x+=Math.cos(a)*(.45+level*.001);
+ boss.y+=Math.sin(a)*(.45+level*.001);
+ boss.cool++;
+ if(boss.cool>65&&Math.hypot(boss.x-player.x,boss.y-player.y)<350){
+ if(invulnerable===0)health-=3;
+ boss.cool=0;
+ }
+ bullets.forEach(b=>{
+ if(Math.hypot(b.x-boss.x,b.y-boss.y)<48&&b.x>0){
+ boss.hp-=1;b.x=-100;
+ }
+ });
+ document.getElementById("bossinner").style.width=Math.max(0,boss.hp/boss.max*100)+"%";
+ if(boss.hp<=0){
+ coins+=100+level*2;score+=500;save();
+ showNotice("🏆 "+boss.name+" DEFEATED! Bonus coins!");
+ document.getElementById("bossbar").style.display="none";
+ finishLevel();return;
+ }
+ }
+ if(trialHero===selected&&trialTimer>0){
+ trialTimer-=1/60;
+ if(trialTimer<=0){trialHero=-1;selected=0;gameOver();return}
+ }
+ if(health<=0)gameOver();
+ document.getElementById("stats").textContent="❤️ "+Math.max(0,health)+" | Score: "+score+" | Ammo: "+ammo;
+ document.getElementById("coins").textContent="🪙 "+coins;
+}
+function draw(){
+ drawBackground();
+ if(playing){
+ enemies.forEach(e=>{
+ let a=Math.atan2(player.y-e.y,player.x-e.x);
+ drawCharacter(e.x,e.y,"#ff5d69",a);
+ });
+ if(boss){
+ let a=Math.atan2(player.y-boss.y,player.x-boss.x);
+ drawCharacter(boss.x,boss.y,"#ffbd45",a,true);
+ ctx.fillStyle="#ffe66d";ctx.font="bold 15px Arial";
+ ctx.textAlign="center";ctx.fillText(boss.name,boss.x,boss.y-55);
+ ctx.textAlign="left";
+ }
+ bullets.forEach(b=>{
+ ctx.fillStyle="#ffe66d";ctx.shadowColor="#ffcc55";ctx.shadowBlur=12;
+ ctx.beginPath();ctx.arc(b.x,b.y,4,0,7);ctx.fill();ctx.shadowBlur=0;
+ });
+ let t=boss||enemies[0];
+ let angle=t?Math.atan2(t.y-player.y,t.x-player.x):0;
+ drawCharacter(player.x,player.y,colors[selected],angle);
+ ctx.fillStyle="white";ctx.font="12px Arial";
+ ctx.fillText(heroes[selected][0],player.x-20,player.y-45);
+ }
+ if(noticeTimer>0){noticeTimer--;if(noticeTimer===0)document.getElementById("notice").textContent=""}
+}
+function loop(){frame++;update();draw();requestAnimationFrame(loop)}loop();
+
+const joy=document.getElementById("joy"),stick=document.getElementById("stick");
+let joyActive=false;
+function joyMove(e){
+ let r=joy.getBoundingClientRect();
+ let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);
+ let d=Math.hypot(x,y),m=40;
+ if(d>m){x=x/d*m;y=y/d*m}
+ stick.style.left=(33+x)+"px";stick.style.top=(33+y)+"px";
+ move={x:x/m,y:y/m};
+}
+joy.addEventListener("pointerdown",e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)});
+joy.addEventListener("pointermove",e=>{if(joyActive)joyMove(e)});
+function resetJoy(){joyActive=false;move={x:0,y:0};stick.style.left="33px";stick.style.top="33px"}
+joy.addEventListener("pointerup",resetJoy);joy.addEventListener("pointercancel",resetJoy);
+function hold(id,down,up){
+ let b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();down()});
+ b.addEventListener("pointerup",up);
+ b.addEventListener("pointerleave",up);
+ b.addEventListener("pointercancel",up);
+}
+hold("fire",()=>fireHeld=true,()=>fireHeld=false);
+hold("run",()=>running=true,()=>running=false);
+document.getElementById("jump").onclick=()=>{
+ if(playing)player.y=Math.max(50,player.y-45);
+};
+document.getElementById("skill").onclick=()=>{
+ if(!playing)return;
+ if(selected===3)health=Math.min(100,health+25);
+ else if(selected===4||selected===10){
+ enemies=[];score+=50;coins+=10;save();
+ }else if(selected===1)health=Math.min(100,health+15);
+ else {player.x=Math.max(25,Math.min(W-25,player.x+move.x*100));player.y=Math.max(50,Math.min(H-30,player.y+move.y*100))}
+};
+document.getElementById("reload").onclick=()=>{ammo=12};
+shop();
+</script>
+</body>
+</html>
