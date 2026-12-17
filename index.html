@@ -3,376 +3,276 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Neon Battle 1000</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#050b18;color:white;font-family:Arial;overflow:hidden;touch-action:none}
-canvas{width:100vw;height:100vh;display:block}
-#rotate{display:none;position:fixed;inset:0;background:#07101e;z-index:30;align-items:center;justify-content:center;text-align:center;font-size:22px}
-#hud{position:fixed;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;font-weight:bold;text-shadow:1px 2px 5px black;pointer-events:none}
-#bossbar{position:fixed;top:43px;left:25%;width:50%;display:none;text-align:center;font-weight:bold;text-shadow:1px 2px 4px black}
-#bossfill{height:10px;background:#ff334e;border:1px solid white;border-radius:10px;width:100%;margin-top:4px}
-#bossinner{height:100%;background:#ffe05c;width:100%;border-radius:10px}
-#notice{position:fixed;top:75px;left:50%;transform:translateX(-50%);font-weight:bold;color:#ffe66d;text-shadow:1px 2px 4px black}
-#menu{position:fixed;inset:0;background:#07101eeF;display:flex;align-items:center;justify-content:center;z-index:10}
-.panel{background:#14243a;border:2px solid #35caff;border-radius:18px;padding:15px;width:min(94vw,540px);max-height:90vh;overflow:auto;text-align:center}
-h1{color:#43d8ff;margin:5px}
-button{border:0;border-radius:12px;padding:10px 13px;font-weight:bold;background:#16bde8;color:#00121c;margin:4px}
-.hero{display:inline-block;background:#203853;border:1px solid #49617c;border-radius:12px;padding:7px;margin:4px;width:30%;min-width:90px}
-#controls{position:fixed;bottom:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:end;padding:0 13px;pointer-events:none}
-#joy{width:120px;height:120px;border-radius:50%;background:#ffffff25;border:3px solid #ffffff80;position:relative;pointer-events:auto}
-#stick{position:absolute;width:48px;height:48px;left:33px;top:33px;border-radius:50%;background:#42d8ff;border:2px solid white}
-#buttons{display:grid;grid-template-columns:repeat(3,60px);gap:6px;pointer-events:auto}
-.ctrl{width:58px;height:58px;border-radius:50%;background:#183b60;color:white;border:2px solid #8be8ff;padding:0;font-size:10px}
-.ctrl.big{background:#e34a55}
-@media(orientation:portrait){#rotate{display:flex}#menu{display:none}}
+body{margin:0;background:#080d18;color:white;font-family:Arial;overflow:hidden}
+#game{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+canvas{width:100%;height:100%;object-fit:contain;background:#f6c17b}
+#controls{position:fixed;bottom:12px;left:0;width:100%;display:flex;justify-content:space-between;align-items:end;padding:0 15px;pointer-events:none}
+.group{display:flex;gap:10px;align-items:center}
+button{pointer-events:auto;border:3px solid #ffffff99;border-radius:50%;width:64px;height:64px;background:#26384ddd;color:white;font-size:23px;font-weight:bold;box-shadow:0 4px 0 #101827}
+button:active{transform:scale(.92);background:#1688cc}
+#jump{background:#168bdc}#fire{background:#e33b45}#skill{background:#8155d9}
+#hud{position:fixed;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;pointer-events:none;font-weight:bold;text-shadow:2px 2px 3px #222;font-size:14px}
+#menu{position:fixed;inset:0;background:#07101bdc;display:flex;align-items:center;justify-content:center;text-align:center}
+.panel{background:#17283a;border:2px solid #48c9ff;border-radius:18px;padding:22px;width:min(90%,370px)}
+.panel h1{color:#57d8ff;margin:4px}
+.panel button{border-radius:12px;width:auto;height:auto;padding:12px 20px;margin:6px;font-size:16px}
+.hidden{display:none}
+@media(orientation:portrait){#rotate{display:block!important}}
+#rotate{display:none;position:fixed;inset:0;background:#07101b;color:white;z-index:10;text-align:center;padding-top:35vh;font-size:22px}
 </style>
 </head>
 <body>
-<div id="rotate">📱 Rotate your phone to Landscape mode</div>
-<canvas id="game"></canvas>
+<div id="rotate">📱 Please rotate your phone to landscape mode</div>
+<div id="game"><canvas id="c" width="960" height="540"></canvas></div>
 <div id="hud">
- <span id="stats">❤️ 100 | Score: 0</span>
- <span id="level">LEVEL 1 / 1000</span>
+ <span id="level">LEVEL 1</span>
+ <span id="health">❤️ 100</span>
  <span id="coins">🪙 0</span>
+ <span id="ammo">AMMO 12</span>
 </div>
-<div id="bossbar">
- <span id="bossname">BOSS</span>
- <div id="bossfill"><div id="bossinner"></div></div>
+<div id="controls">
+ <div class="group">
+  <button id="left">◀</button><button id="right">▶</button>
+ </div>
+ <div class="group">
+  <button id="skill">⚡</button><button id="jump">⬆</button>
+  <button id="reload">↻</button><button id="fire">●</button>
+ </div>
 </div>
-<div id="notice"></div>
-
 <div id="menu">
  <div class="panel">
-  <h1>⚡ NEON BATTLE</h1>
-  <p>1000 LEVELS • BOSS BATTLES</p>
-  <h3 id="balance">🪙 Coins: 0</h3>
-  <h3 id="progress">LEVEL 1 / 1000</h3>
-  <div id="heroes"></div>
-  <p id="selected">Selected: Volt</p>
-  <button onclick="startGame()">▶ PLAY GAME</button>
+  <h1>NEON BATTLE 1000</h1>
+  <p>Side-view street battle</p>
+  <p id="menuInfo">Run • Jump • Battle • Win coins</p>
+  <button onclick="startGame()">▶ PLAY</button>
+  <button onclick="shop()">🪙 CHARACTERS</button>
+  <p style="font-size:12px">Move: ◀ ▶ &nbsp; Jump: ⬆ &nbsp; Shoot: ●</p>
  </div>
 </div>
-
-<div id="controls">
- <div id="joy"><div id="stick"></div></div>
- <div id="buttons">
-  <button class="ctrl" id="jump">JUMP</button>
-  <button class="ctrl big" id="fire">FIRE</button>
-  <button class="ctrl" id="run">RUN</button>
-  <button class="ctrl" id="skill">SKILL</button>
-  <button class="ctrl" id="reload">RELOAD</button>
- </div>
-</div>
-
 <script>
-const canvas=document.getElementById("game"),ctx=canvas.getContext("2d");
-let W,H,D=1;
-function resize(){
- D=Math.min(devicePixelRatio||1,2);
- W=innerWidth;H=innerHeight;
- canvas.width=W*D;canvas.height=H*D;
- ctx.setTransform(D,0,0,D,0,0);
-}
-addEventListener("resize",resize);resize();
-
-let coins=+(localStorage.nbCoins||0);
-let unlocked=JSON.parse(localStorage.nbUnlocked||"[0]");
-let trials=JSON.parse(localStorage.nbTrials||"[]");
-let savedLevel=+(localStorage.nbLevel||1);
-let selected=0,trialHero=-1,trialTimer=0;
-let playing=false,health=100,score=0,ammo=12;
-let enemies=[],bullets=[];
-let player={x:W/2,y:H/2};
-let move={x:0,y:0},running=false,fireHeld=false;
-let level=1,kills=0,targetKills=5,boss=null;
-let frame=0,noticeTimer=0,invulnerable=0,camera=0;
-
-const heroes=[
- ["Volt","⚡",0],["Titan","🛡️",40],["Frost","❄️",60],["Medic","💚",80],
- ["Blaze","🔥",100],["Phantom","👻",120],["Storm","🌪️",140],
- ["Shadow","🌑",160],["Crystal","💎",180],["Spark","✨",200],
- ["Nova","🌟",230],["Lunar","🌙",250]
-];
-const colors=["#34d9ff","#b5b9c7","#80eaff","#5cff9b","#ff784c","#b28cff","#64aaff","#8b8bff","#65ffe1","#ffe36b","#ff70d0","#c7d4ff"];
-const prefixes=["Abyss","Shadow","Inferno","Thunder","Frost","Venom","Phantom","Dark","Cyber","Dragon"];
-const suffixes=["King","Lord","Titan","Reaper","Warrior","Destroyer","Knight","Beast","Master","Emperor"];
-
-function bossName(l){
- let n=l/10-1;
- return prefixes[Math.floor(n/10)]+" "+suffixes[n%10];
-}
-function save(){
- localStorage.nbCoins=coins;
- localStorage.nbUnlocked=JSON.stringify(unlocked);
- localStorage.nbTrials=JSON.stringify(trials);
- localStorage.nbLevel=savedLevel;
-}
-function showNotice(t){
- document.getElementById("notice").textContent=t;
- noticeTimer=180;
+const canvas=document.getElementById("c"),ctx=canvas.getContext("2d");
+const W=960,H=540;
+let level=Number(localStorage.level||1);
+let coins=Number(localStorage.coins||0);
+let health=100,ammo=12,reloading=false,playing=false;
+let camera=0,world=0,shots=[],enemyShots=[],enemies=[],platforms=[];
+let keys={left:false,right:false};
+let player={x:100,y:0,vx:0,vy:0,w:34,h:76,onGround:false,face:1};
+let boss=null,levelEnd=1800,skillReady=true;
+const groundY=438;
+const names=["Volt","Blaze","Shadow","Frost","Phantom","Nova","Rogue","Storm","Viper","Cyber","Titan","Legend"];
+let unlocked=JSON.parse(localStorage.unlocked||'[0]');
+let selected=Number(localStorage.selected||0);
+const bossNames=["Iron King","Dark Hunter","Cyber Beast","Storm Lord","Night Reaper"];
+function save(){localStorage.coins=coins;localStorage.level=level;localStorage.unlocked=JSON.stringify(unlocked);localStorage.selected=selected}
+function startGame(){
+ document.getElementById("menu").classList.add("hidden");
+ health=100;ammo=12;world=0;camera=0;shots=[];enemyShots=[];enemies=[];boss=null;
+ player.x=100;player.y=groundY-player.h;player.vy=0;player.onGround=true;
+ platforms=[];
+ for(let i=0;i<14;i++){
+  let x=500+i*330;
+  platforms.push({x,y:groundY-100-(i%3)*35,w:130,h:16});
+ }
+ for(let i=0;i<8;i++)spawnEnemy(650+i*380);
+ playing=true;requestAnimationFrame(loop);
 }
 function shop(){
- document.getElementById("balance").textContent="🪙 Coins: "+coins;
- document.getElementById("progress").textContent="LEVEL "+savedLevel+" / 1000";
- document.getElementById("heroes").innerHTML=heroes.map((h,i)=>{
- let own=unlocked.includes(i),used=trials.includes(i);
- return `<div class="hero">
- <div style="font-size:25px">${h[1]}</div><b>${h[0]}</b><br>
- <small>${own?"Unlocked":h[2]+" coins"}</small><br>
- <button onclick="choose(${i})">${own?"SELECT":"BUY"}</button>
- ${!own&&!used?`<button onclick="tryHero(${i})">TRY 60s</button>`:""}
- </div>`;
- }).join("");
- document.getElementById("selected").textContent="Selected: "+heroes[selected][0];
-}
-function choose(i){
- if(unlocked.includes(i)){selected=i;shop()}
- else if(coins>=heroes[i][2]){
- coins-=heroes[i][2];unlocked.push(i);selected=i;save();shop();
- showNotice("Character unlocked!");
- }else showNotice("Not enough coins!");
-}
-function tryHero(i){
- if(trials.includes(i))return;
- trials.push(i);save();selected=i;trialHero=i;trialTimer=60;shop();
- showNotice("60-second trial started!");
-}
-function startGame(){
- if(!unlocked.includes(selected)&&trialHero!==selected)return;
- level=savedLevel;kills=0;health=100;score=0;ammo=12;
- enemies=[];bullets=[];boss=null;
- player={x:W/2,y:H/2};
- playing=true;
- document.getElementById("menu").style.display="none";
- document.getElementById("bossbar").style.display="none";
- beginLevel();
-}
-function beginLevel(){
- kills=0;boss=null;enemies=[];bullets=[];
- targetKills=5+Math.min(level*2,100);
- for(let i=0;i<Math.min(5+Math.floor(level/5),12);i++)spawnEnemy();
- showNotice("LEVEL "+level+" START!");
- document.getElementById("level").textContent="LEVEL "+level+" / 1000";
-}
-function spawnEnemy(){
- let side=Math.floor(Math.random()*4),x,y;
- if(side===0){x=Math.random()*W;y=-30}
- else if(side===1){x=W+30;y=Math.random()*H}
- else if(side===2){x=Math.random()*W;y=H+30}
- else{x=-30;y=Math.random()*H}
- enemies.push({x,y,hp:2+Math.floor(level/8),cool:0});
-}
-function spawnBoss(){
- let hp=80+level*12;
- boss={x:W*.75,y:H*.45,hp,max:hp,cool:0,name:bossName(level)};
- document.getElementById("bossbar").style.display="block";
- document.getElementById("bossname").textContent="👑 "+boss.name;
- showNotice("⚠ BOSS INCOMING: "+boss.name);
-}
-function finishLevel(){
- if(level===1000){
- playing=false;
- showNotice("🏆 YOU COMPLETED ALL 1000 LEVELS!");
- document.getElementById("menu").style.display="flex";shop();return;
+ let text="CHARACTER SHOP\nCoins: "+coins+"\n\n";
+ names.forEach((n,i)=>text+=(i+1)+". "+n+(unlocked.includes(i)?" (Unlocked)": " - "+(i*100+200)+" coins")+"\n");
+ let choice=prompt(text+"\nEnter character number (1-12), or Cancel:");
+ if(choice===null)return;
+ let i=Number(choice)-1;if(i<0||i>11||!Number.isInteger(i))return;
+ if(!unlocked.includes(i)){
+  let cost=i*100+200;
+  if(coins<cost){alert("Not enough coins!");return}
+  coins-=cost;unlocked.push(i);
  }
- level++;
- savedLevel=Math.max(savedLevel,level);save();
- beginLevel();
+ selected=i;save();alert(names[i]+" selected!");
 }
-function gameOver(){
- playing=false;boss=null;
- document.getElementById("bossbar").style.display="none";
- document.getElementById("menu").style.display="flex";
- shop();
- showNotice("GAME OVER! Score: "+score);
+function spawnEnemy(x){
+ enemies.push({x,y:groundY-70,hp:35,fire:Math.random()*100,face:-1});
 }
 function drawBackground(){
  let g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,"#08152d");g.addColorStop(.55,"#142a43");g.addColorStop(1,"#080e1b");
+ g.addColorStop(0,"#f7b56f");g.addColorStop(.55,"#ffe0a1");g.addColorStop(1,"#c9d4bb");
  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- for(let i=0;i<14;i++){
- let x=i*W/12-(camera*.15)%100;
- let bh=45+(i*37%100);
- ctx.fillStyle=i%2?"#162e4a":"#1c3853";
- ctx.fillRect(x,H*.48-bh,65,bh);
- ctx.fillStyle="#49caff";
- for(let yy=H*.48-bh+10;yy<H*.48-5;yy+=16)
- for(let xx=x+10;xx<x+58;xx+=18){
- ctx.globalAlpha=.3;ctx.fillRect(xx,yy,5,6);
+ ctx.fillStyle="#ffd66e";ctx.beginPath();ctx.arc(760,120,55,0,Math.PI*2);ctx.fill();
+ // distant skyline
+ for(let i=0;i<24;i++){
+  let x=((i*100-camera*.18)%2500+2500)%2500-100;
+  let bh=55+(i*37%100);
+  ctx.fillStyle=i%2?"#777b76":"#626d70";
+  ctx.fillRect(x,groundY-80-bh,45,bh);
+  ctx.fillStyle="#ffe4a1";
+  for(let wy=groundY-70-bh;wy<groundY-90;wy+=18)
+   for(let wx=x+8;wx<x+40;wx+=15)ctx.fillRect(wx,wy,5,7);
  }
- ctx.globalAlpha=1;
+ // grass strip
+ ctx.fillStyle="#788b4e";ctx.fillRect(0,groundY-12,W,12);
+ for(let i=0;i<120;i++){
+  let x=((i*23-camera*.7)%W+W)%W;
+  ctx.strokeStyle="#9baa5e";ctx.beginPath();ctx.moveTo(x,groundY-12);ctx.lineTo(x-4,groundY-24-(i%9));ctx.stroke();
  }
- ctx.fillStyle="#10243a";ctx.fillRect(0,H*.48,W,H*.52);
- ctx.strokeStyle="#244969";ctx.lineWidth=1;
- for(let x=0;x<W;x+=55){ctx.beginPath();ctx.moveTo(x,H*.48);ctx.lineTo(x,H);ctx.stroke()}
- for(let y=H*.48;y<H;y+=38){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
- for(let i=0;i<8;i++){
- let x=(i*170+camera*.35)%W;
- ctx.fillStyle="#26caff";ctx.globalAlpha=.18;
- ctx.beginPath();ctx.arc(x,H*.48,30,0,7);ctx.fill();
- ctx.globalAlpha=1;
- }
+ // road
+ ctx.fillStyle="#8d9698";ctx.fillRect(0,groundY,W,H-groundY);
+ ctx.fillStyle="#454c50";ctx.fillRect(0,groundY+7,W,H-groundY);
+ ctx.fillStyle="#c5c9c6";ctx.fillRect(0,groundY,W,5);
+ ctx.fillStyle="#e6dca9";
+ for(let x=0;x<W;x+=100){ctx.fillRect(x,groundY+65,55,5)}
 }
-function drawCharacter(x,y,color,angle=0,big=false){
- ctx.save();ctx.translate(x,y);ctx.rotate(angle);
- let s=big?1.65:1;ctx.scale(s,s);
- ctx.lineCap="round";ctx.lineJoin="round";
- ctx.strokeStyle=color;ctx.lineWidth=8;
- ctx.beginPath();
- ctx.moveTo(-5,12);ctx.lineTo(-10,28);ctx.lineTo(-16,34);
- ctx.moveTo(5,12);ctx.lineTo(11,27);ctx.lineTo(17,33);
- ctx.stroke();
- ctx.lineWidth=9;ctx.beginPath();
- ctx.moveTo(0,-12);ctx.lineTo(0,13);
- ctx.moveTo(0,-7);ctx.lineTo(-15,2);ctx.lineTo(-20,-4);
- ctx.moveTo(0,-7);ctx.lineTo(14,0);ctx.lineTo(21,-4);
- ctx.stroke();
- ctx.fillStyle="#ffd1a6";ctx.beginPath();ctx.arc(0,-23,10,0,7);ctx.fill();
- ctx.strokeStyle="#25334a";ctx.lineWidth=2;ctx.stroke();
- ctx.fillStyle="#17283b";ctx.fillRect(-4,-25,2,2);ctx.fillRect(3,-25,2,2);
- ctx.strokeStyle="#202b39";ctx.lineWidth=5;
- ctx.beginPath();ctx.moveTo(17,-4);ctx.lineTo(35,-4);ctx.lineTo(35,2);ctx.stroke();
- ctx.fillStyle="#a8c5d6";ctx.fillRect(28,-9,10,5);
+function drawPlatform(p){
+ let x=p.x-camera;
+ ctx.fillStyle="#747d80";ctx.fillRect(x,p.y,p.w,p.h);
+ ctx.fillStyle="#c4d0ce";ctx.fillRect(x,p.y,p.w,5);
+ ctx.fillStyle="#41494e";ctx.fillRect(x,p.y+p.h-4,p.w,4);
+}
+function stickman(x,y,face,color,isEnemy=false){
+ ctx.save();ctx.translate(x,y);ctx.scale(face,1);
+ // head
+ ctx.fillStyle=color;ctx.beginPath();ctx.arc(0,12,11,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#20282b";ctx.fillRect(-8,8,16,5);
+ // body
+ ctx.strokeStyle="#111820";ctx.lineWidth=8;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(0,25);ctx.lineTo(0,49);ctx.stroke();
+ // arms
+ ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(0,30);ctx.lineTo(15,38);ctx.lineTo(25,34);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,30);ctx.lineTo(-12,41);ctx.stroke();
+ // legs
+ ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,49);ctx.lineTo(-12,66);ctx.lineTo(-23,69);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(0,49);ctx.lineTo(12,64);ctx.lineTo(24,67);ctx.stroke();
+ // fictional blaster
+ ctx.fillStyle="#252d35";ctx.fillRect(19,30,27,8);
+ ctx.fillStyle=isEnemy?"#ff5757":"#50ddff";ctx.fillRect(38,31,9,5);
  ctx.restore();
 }
+function draw(){
+ ctx.clearRect(0,0,W,H);drawBackground();
+ platforms.forEach(drawPlatform);
+ enemies.forEach(e=>{
+  let x=e.x-camera;if(x>-80&&x<W+80){
+   stickman(x,e.y,e.face,"#e5e5e5",true);
+   ctx.fillStyle="#333";ctx.fillRect(x-20,e.y-9,42,5);
+   ctx.fillStyle="#e84141";ctx.fillRect(x-20,e.y-9,42*Math.max(0,e.hp/35),5);
+  }
+ });
+ if(boss){
+  stickman(boss.x-camera,boss.y,-1,"#ffb34d",true);
+  ctx.fillStyle="#222";ctx.fillRect(600,50,260,14);
+  ctx.fillStyle="#ed3434";ctx.fillRect(600,50,260*boss.hp/boss.max,14);
+  ctx.strokeStyle="white";ctx.strokeRect(600,50,260,14);
+  ctx.fillStyle="white";ctx.fillText("BOSS: "+boss.name,600,42);
+ }
+ shots.forEach(s=>{ctx.fillStyle="#fff16b";ctx.fillRect(s.x-camera,s.y,16,5)});
+ enemyShots.forEach(s=>{ctx.fillStyle="#ff6262";ctx.fillRect(s.x-camera,s.y,13,5)});
+ stickman(player.x-camera,player.y,player.face,"#111820");
+ // player health
+ ctx.fillStyle="#222";ctx.fillRect(20,48,150,12);
+ ctx.fillStyle="#38df7b";ctx.fillRect(20,48,150*health/100,12);
+ ctx.strokeStyle="white";ctx.strokeRect(20,48,150,12);
+}
+function jump(){if(player.onGround){player.vy=-14;player.onGround=false}}
 function shoot(){
- if(ammo<=0)return;
- let target=boss||enemies[0];
- if(!target)return;
- let a=Math.atan2(target.y-player.y,target.x-player.x);
- bullets.push({x:player.x+Math.cos(a)*35,y:player.y+Math.sin(a)*35,vx:Math.cos(a)*9,vy:Math.sin(a)*9});
- ammo--;
+ if(!playing||ammo<=0||reloading)return;
+ ammo--;shots.push({x:player.x+player.face*38,y:player.y+34,v:player.face*12});
+ updateHUD();
+}
+function reload(){
+ if(reloading||ammo===12)return;
+ reloading=true;setTimeout(()=>{ammo=12;reloading=false;updateHUD()},1000);
+}
+function useSkill(){
+ if(!skillReady)return;
+ skillReady=false;enemies.forEach(e=>e.hp-=20);
+ if(boss)boss.hp-=35;
+ setTimeout(()=>skillReady=true,5000);
+}
+function updateHUD(){
+ document.getElementById("level").textContent="LEVEL "+level;
+ document.getElementById("health").textContent="❤️ "+health;
+ document.getElementById("coins").textContent="🪙 "+coins;
+ document.getElementById("ammo").textContent=reloading?"RELOADING":"AMMO "+ammo;
 }
 function update(){
+ if(keys.left){player.vx=-4;player.face=-1}
+ else if(keys.right){player.vx=4;player.face=1}
+ else player.vx*=.75;
+ player.x+=player.vx;
+ player.x=Math.max(camera+35,player.x);
+ player.vy+=.65;player.y+=player.vy;player.onGround=false;
+ // road collision
+ if(player.y+player.h>=groundY&&player.vy>=0){
+  player.y=groundY-player.h;player.vy=0;player.onGround=true;
+ }
+ // raised platforms
+ platforms.forEach(p=>{
+  if(player.x+18>p.x&&player.x-18<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+20&&player.vy>=0){
+   player.y=p.y-player.h;player.vy=0;player.onGround=true;
+  }
+ });
+ // camera follows
+ if(player.x-camera>390)camera=player.x-390;
+ world=player.x;
+ // keep scrolling platforms
+ platforms.forEach(p=>{if(p.x-camera<-200)p.x+=4600});
+ // enemies
+ enemies.forEach(e=>{
+  e.fire++;
+  if(e.fire>110&&Math.abs(e.x-player.x)<650){
+   enemyShots.push({x:e.x,y:e.y+35,v:e.x>player.x?-6:6});e.fire=0;
+  }
+ });
+ shots.forEach(s=>{
+  s.x+=s.v;
+  enemies.forEach(e=>{if(Math.abs(s.x-e.x)<28&&Math.abs(s.y-(e.y+35))<35){e.hp-=15;s.dead=true}});
+  if(boss&&Math.abs(s.x-boss.x)<55&&Math.abs(s.y-(boss.y+35))<45){boss.hp-=10;s.dead=true}
+ });
+ shots=shots.filter(s=>!s.dead&&s.x<camera+W+100&&s.x>camera-100);
+ enemyShots.forEach(s=>{s.x+=s.v;if(Math.abs(s.x-player.x)<22&&Math.abs(s.y-(player.y+35))<35){health-=5;s.dead=true}});
+ enemyShots=enemyShots.filter(s=>!s.dead&&s.x>camera-100&&s.x<camera+W+100);
+ enemies=enemies.filter(e=>{
+  if(e.hp<=0){coins+=10;return false}return true
+ });
+ if(boss&&boss.hp<=0){coins+=100;boss=null;level++;save();nextLevel()}
+ if(!boss&&level%10===0&&level>0){
+  boss={x:camera+850,y:groundY-76,hp:250+level*10,max:250+level*10,name:bossNames[(level/10-1)%bossNames.length]};
+ }
+ if(health<=0){gameOver();return}
+ if(player.x>levelEnd+camera-150){level++;save();nextLevel()}
+ updateHUD();
+}
+function nextLevel(){
+ health=100;ammo=12;player.x=camera+100;player.y=groundY-player.h;player.vy=0;
+ enemies=[];shots=[];enemyShots=[];
+ for(let i=0;i<8;i++)spawnEnemy(player.x+500+i*400);
+ levelEnd=player.x+1800;
+ platforms.forEach((p,i)=>{p.x=player.x+500+i*330;p.y=groundY-100-(i%3)*35});
+ alert("LEVEL "+level+" START!");
+}
+function gameOver(){
+ playing=false;document.getElementById("menu").classList.remove("hidden");
+ document.querySelector(".panel h1").textContent="GAME OVER";
+ document.getElementById("menuInfo").textContent="Your level: "+level+" | Coins: "+coins;
+}
+function loop(){
  if(!playing)return;
- let speed=running?4.8:2.6;
- player.x=Math.max(25,Math.min(W-25,player.x+move.x*speed));
- player.y=Math.max(55,Math.min(H-30,player.y+move.y*speed));
- camera+=.3;
- if(invulnerable>0)invulnerable--;
- if(fireHeld&&frame%9===0)shoot();
-
- bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy});
- bullets=bullets.filter(b=>b.x>0&&b.x<W&&b.y>0&&b.y<H);
-
- enemies.forEach(e=>{
- let a=Math.atan2(player.y-e.y,player.x-e.x);
- e.x+=Math.cos(a)*(.45+level*.002);
- e.y+=Math.sin(a)*(.45+level*.002);
- e.cool++;
- if(e.cool>100&&Math.hypot(e.x-player.x,e.y-player.y)<250){
- if(invulnerable===0)health-=1;
- e.cool=0;
- }
- });
- bullets.forEach(b=>enemies.forEach(e=>{
- if(Math.hypot(b.x-e.x,b.y-e.y)<22&&e.hp>0){
- e.hp--;b.x=-100;
- if(e.hp<=0){kills++;score+=10;coins+=2;save()}
- }
- }));
- enemies=enemies.filter(e=>e.hp>0);
-
- if(!boss&&kills<targetKills&&enemies.length<Math.min(5+Math.floor(level/5),12))spawnEnemy();
- if(level%10===0&&kills>=targetKills&&!boss)spawnBoss();
- if(level%10!==0&&kills>=targetKills){finishLevel();return}
-
- if(boss){
- let a=Math.atan2(player.y-boss.y,player.x-boss.x);
- boss.x+=Math.cos(a)*(.45+level*.001);
- boss.y+=Math.sin(a)*(.45+level*.001);
- boss.cool++;
- if(boss.cool>65&&Math.hypot(boss.x-player.x,boss.y-player.y)<350){
- if(invulnerable===0)health-=3;
- boss.cool=0;
- }
- bullets.forEach(b=>{
- if(Math.hypot(b.x-boss.x,b.y-boss.y)<48&&b.x>0){
- boss.hp-=1;b.x=-100;
- }
- });
- document.getElementById("bossinner").style.width=Math.max(0,boss.hp/boss.max*100)+"%";
- if(boss.hp<=0){
- coins+=100+level*2;score+=500;save();
- showNotice("🏆 "+boss.name+" DEFEATED! Bonus coins!");
- document.getElementById("bossbar").style.display="none";
- finishLevel();return;
- }
- }
- if(trialHero===selected&&trialTimer>0){
- trialTimer-=1/60;
- if(trialTimer<=0){trialHero=-1;selected=0;gameOver();return}
- }
- if(health<=0)gameOver();
- document.getElementById("stats").textContent="❤️ "+Math.max(0,health)+" | Score: "+score+" | Ammo: "+ammo;
- document.getElementById("coins").textContent="🪙 "+coins;
+ update();draw();requestAnimationFrame(loop);
 }
-function draw(){
- drawBackground();
- if(playing){
- enemies.forEach(e=>{
- let a=Math.atan2(player.y-e.y,player.x-e.x);
- drawCharacter(e.x,e.y,"#ff5d69",a);
- });
- if(boss){
- let a=Math.atan2(player.y-boss.y,player.x-boss.x);
- drawCharacter(boss.x,boss.y,"#ffbd45",a,true);
- ctx.fillStyle="#ffe66d";ctx.font="bold 15px Arial";
- ctx.textAlign="center";ctx.fillText(boss.name,boss.x,boss.y-55);
- ctx.textAlign="left";
- }
- bullets.forEach(b=>{
- ctx.fillStyle="#ffe66d";ctx.shadowColor="#ffcc55";ctx.shadowBlur=12;
- ctx.beginPath();ctx.arc(b.x,b.y,4,0,7);ctx.fill();ctx.shadowBlur=0;
- });
- let t=boss||enemies[0];
- let angle=t?Math.atan2(t.y-player.y,t.x-player.x):0;
- drawCharacter(player.x,player.y,colors[selected],angle);
- ctx.fillStyle="white";ctx.font="12px Arial";
- ctx.fillText(heroes[selected][0],player.x-20,player.y-45);
- }
- if(noticeTimer>0){noticeTimer--;if(noticeTimer===0)document.getElementById("notice").textContent=""}
-}
-function loop(){frame++;update();draw();requestAnimationFrame(loop)}loop();
-
-const joy=document.getElementById("joy"),stick=document.getElementById("stick");
-let joyActive=false;
-function joyMove(e){
- let r=joy.getBoundingClientRect();
- let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);
- let d=Math.hypot(x,y),m=40;
- if(d>m){x=x/d*m;y=y/d*m}
- stick.style.left=(33+x)+"px";stick.style.top=(33+y)+"px";
- move={x:x/m,y:y/m};
-}
-joy.addEventListener("pointerdown",e=>{joyActive=true;joy.setPointerCapture(e.pointerId);joyMove(e)});
-joy.addEventListener("pointermove",e=>{if(joyActive)joyMove(e)});
-function resetJoy(){joyActive=false;move={x:0,y:0};stick.style.left="33px";stick.style.top="33px"}
-joy.addEventListener("pointerup",resetJoy);joy.addEventListener("pointercancel",resetJoy);
-function hold(id,down,up){
+function bindHold(id,key){
  let b=document.getElementById(id);
- b.addEventListener("pointerdown",e=>{e.preventDefault();down()});
- b.addEventListener("pointerup",up);
- b.addEventListener("pointerleave",up);
- b.addEventListener("pointercancel",up);
+ b.addEventListener("pointerdown",e=>{e.preventDefault();keys[key]=true});
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false));
 }
-hold("fire",()=>fireHeld=true,()=>fireHeld=false);
-hold("run",()=>running=true,()=>running=false);
-document.getElementById("jump").onclick=()=>{
- if(playing)player.y=Math.max(50,player.y-45);
-};
-document.getElementById("skill").onclick=()=>{
- if(!playing)return;
- if(selected===3)health=Math.min(100,health+25);
- else if(selected===4||selected===10){
- enemies=[];score+=50;coins+=10;save();
- }else if(selected===1)health=Math.min(100,health+15);
- else {player.x=Math.max(25,Math.min(W-25,player.x+move.x*100));player.y=Math.max(50,Math.min(H-30,player.y+move.y*100))}
-};
-document.getElementById("reload").onclick=()=>{ammo=12};
-shop();
+bindHold("left","left");bindHold("right","right");
+document.getElementById("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
+document.getElementById("fire").addEventListener("pointerdown",e=>{e.preventDefault();shoot()});
+document.getElementById("reload").addEventListener("pointerdown",e=>{e.preventDefault();reload()});
+document.getElementById("skill").addEventListener("pointerdown",e=>{e.preventDefault();useSkill()});
+updateHUD();draw();
 </script>
 </body>
 </html>
